@@ -32,3 +32,12 @@ Chrome identifie une PWA installée par son `id` ; en changer = une autre appli,
 
 ## Sélecteur de fichier (17/12/2026)
 - Sur le téléphone d'Olivier, `input.click()` lancé par le code (après la confirmation en 2 appuis) n'ouvrait rien. Ouvrir un sélecteur = un `<label>` autour de l'`<input type=file class="sr-only">`, jamais un clic par le code. Pas d'`accept` : un .json reçu par Quick Share ou un mail peut arriver sans type et serait grisé.
+
+## Import : Android tue Chrome pendant le sélecteur (17/12/2026)
+- Symptôme (Redmi d'Olivier) : après le choix du fichier, l'appli « se recharge mais vide ». Reproduit sur l'émulateur :
+  sélecteur ouvert, `adb shell am kill com.android.chrome`, puis choix du fichier → la page repart de zéro, le fichier est perdu
+  (aucun événement `change`). Le code d'import n'y est pour rien ; aucune API web ne permet de récupérer le fichier.
+- Parade : repère `cra.importEnCours` écrit au clic sur le champ, effacé au retour visible ; s'il est là au démarrage
+  (< 10 min), message « le téléphone a fermé l'appli… appuie encore ». Après un import réussi, `cra.importFait` → « ✓ Sauvegarde importée : réglages et N mois ».
+- Chrome écrit localStorage sur le disque avec quelques secondes de retard : une écriture suivie d'un arrêt forcé immédiat peut être perdue.
+- Sans `accept`, Chrome Android propose Appareil photo / Photos et vidéos : « Photos et vidéos » ouvre bien le sélecteur de fichiers (menu ☰ → Téléchargements).

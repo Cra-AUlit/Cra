@@ -40,6 +40,7 @@
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { flush(); return; }
+    localStorage.removeItem('cra.importEnCours'); // revenu du sélecteur sans que l'appli ait été fermée
     // retour au premier plan : si le mois a changé pendant que l'app dormait, on passe au mois en cours
     const n = new Date(), wasCurrent = Y === today.getFullYear() && M === today.getMonth() + 1;
     const changed = n.getMonth() !== today.getMonth() || n.getFullYear() !== today.getFullYear();
@@ -293,12 +294,17 @@
   });
   // 17/12 : un <label> ouvre le sélecteur lui-même (le clic par le code, après 2 appuis, n'ouvrait rien sur le téléphone d'Olivier) ;
   // pas d'accept : Android grise un .json reçu par Quick Share ou un mail (type inconnu) ; le contenu est vérifié à la lecture.
+  // 17/12 : un Xiaomi tue Chrome pendant le sélecteur (reproduit sur l'émulateur) : l'appli repart de zéro sans le fichier.
+  // Ce repère, écrit avant d'ouvrir le sélecteur, permet de le dire au redémarrage au lieu d'un écran vide muet.
+  $('#fichierImport').addEventListener('click', () => localStorage.setItem('cra.importEnCours', String(Date.now())));
   $('#fichierImport').addEventListener('change', async () => {
     const f = $('#fichierImport').files[0]; $('#fichierImport').value = ''; if (!f) return;
     let lignes;
     try { lignes = CraSauvegarde.lire(await f.text()); } catch (e) { toast('⚠️ ' + e.message); return; }
     importe = true; // sinon l'ancien mois affiché et les réglages écraseraient ceux importés
     try { lignes.forEach(([k, v]) => localStorage.setItem(k, v)); } catch { importe = false; toast('⚠️ Import impossible (stockage plein)'); return; }
+    const mois = lignes.filter(([k]) => k.startsWith('cra.m.')).length;
+    localStorage.setItem('cra.importFait', (lignes.length > mois ? 'réglages et ' : '') + mois + ' mois');
     location.reload();
   });
   // confirmation en deux appuis (pas de confirm() natif)
@@ -517,11 +523,15 @@
   function markSent() { data.sentAt = new Date().toISOString(); save(); render(); }
 
   /* ---------- Toast ---------- */
-  let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2600); }
+  let tt; function toast(t, ms = 2600) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), ms); }
 
   /* ---------- Démarrage ---------- */
   loadMonth();
   handleGoogleReturn().catch((e) => toast('Erreur : ' + e.message));
-  if (!settings.nom) setTimeout(() => { openSettings(); toast('Commence par tes informations'); }, 400);
+  const importFait = localStorage.getItem('cra.importFait'), importCoupe = Number(localStorage.getItem('cra.importEnCours')) > Date.now() - 600000;
+  localStorage.removeItem('cra.importFait'); localStorage.removeItem('cra.importEnCours');
+  if (importFait) toast('✓ Sauvegarde importée : ' + importFait, 5000);
+  else if (importCoupe) setTimeout(() => { openSettings(); toast('Le téléphone a fermé l\'appli pendant le choix du fichier : rien n\'a été importé. Appuie encore sur « Importer une sauvegarde ».', 9000); }, 400);
+  else if (!settings.nom) setTimeout(() => { openSettings(); toast('Commence par tes informations'); }, 400);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
