@@ -156,7 +156,8 @@
         btn.textContent = v === 0 ? '–' : v === 0.5 ? '½' : '1';
         btn.classList.toggle('on', same && vals[0] === v && v !== 0);
         btn.addEventListener('click', () => {
-          curDays.forEach((d) => { const o = dayObj(d); if (v) o[t.k] = v; else delete o[t.k]; });
+          // une journée entière d'un type remplace les autres (sinon « Maladie 1 » sur un jour prérempli « Travaillé » = 2 jours)
+          curDays.forEach((d) => { const o = dayObj(d); if (v === 1) TYPES.forEach((x) => delete o[x.k]); if (v) o[t.k] = v; else delete o[t.k]; });
           commit(); openEditor(curDays);
         });
         seg.appendChild(btn);
