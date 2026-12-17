@@ -124,6 +124,12 @@
     <label class="field"><span>Objet</span><input id="sSubj"></label>
     <label class="field"><span>Message</span><textarea id="sBody" rows="5"></textarea></label>
     <p class="note">Repères : <code>{mois}</code> <code>{annee}</code> <code>{nom}</code>. Tout reste sur ce téléphone.</p>
+    <p class="note"><strong>Changer de téléphone</strong> · sur l'ancien : « Exporter mes données » (réglages, tous les mois, signature). Sur le nouveau : « Importer une sauvegarde ». Supprime le fichier une fois importé : il contient ta signature.</p>
+    <div class="row2">
+      <button class="btn-soft" id="exporter">Exporter mes données</button>
+      <button class="btn-soft" id="importer">Importer une sauvegarde</button>
+    </div>
+    <input type="file" id="fichierImport" accept=".json,application/json" hidden>
     <div class="danger">
       <button id="refill">Re-remplir le mois (1 en semaine)</button>
       <button id="clearMonth">Vider le mois</button>
@@ -191,6 +197,7 @@
 <script src="config.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="mail.js"></script>
+<script src="sauvegarde.js"></script>
 <script src="cra-xlsx.js"></script>
 <script src="app.js"></script>
 </body>

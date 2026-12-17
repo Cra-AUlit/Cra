@@ -65,3 +65,4 @@
 
 - **29/10** : `id: "/Cra/"` ajouté au manifest, `sitemap.xml` (4 pages) ajouté, test commun `tests/manifest-sw.test.js` (22 tests au total), cache `cra-v9`. Reste à déclarer le sitemap dans Search Console (voir A_FAIRE_OLIVIER).
 - **29/10** : ÉCHO a déménagé sur https://echo-jeu.github.io/ : test commun `manifest-sw` recopié (identité ÉCHO `/`), PIEGES mis à jour.
+- **17/12/2026** : changement de téléphone : Réglages → « Exporter mes données » (fichier `cra-sauvegarde-AAAA-MM-JJ.json` partagé ou téléchargé : réglages + tous les mois + signature, jamais `cra.gtoken`/`cra.pending`) et « Importer une sauvegarde » (2 appuis, remplace les mêmes clés, rechargement sans réécriture). `sauvegarde.js` + test, cache `cra-v10`, confidentialité complétée. Essai réel dans Chrome (import, rechargement, jeton non copié).

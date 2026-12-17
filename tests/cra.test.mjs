@@ -12,6 +12,7 @@ const lire = f => readFileSync(join(racine, f), "utf8");
 const JSZip = require("../lib/jszip.min.js");
 const Xlsx = require("../cra-xlsx.js");
 const Mail = require("../mail.js");
+const Sauvegarde = require("../sauvegarde.js");
 
 /* ---------- Jours fériés / calendrier ---------- */
 test("jours fériés 2026 (Pâques le 5 avril)", () => {
@@ -131,4 +132,17 @@ test("manifest : icônes présentes, portée relative", () => {
   const mf = JSON.parse(lire("manifest.json"));
   for (const i of mf.icons) assert.ok(existsSync(join(racine, i.src)), i.src);
   assert.match(mf.start_url, /^\.|^[^/]/);
+});
+
+test("sauvegarde : réglages et mois exportés puis relus, jamais le jeton Gmail ; fichier étranger refusé", () => {
+  const m = { "cra.settings": '{"nom":"X"}', "cra.m.2026-12": '{"days":{"1":{"t":1}},"sig":"data:image/png;base64,AA"}', "cra.gtoken": '{"t":"secret"}', "cra.pending": "{}", "autre": "1" };
+  const ls = { get length() { return Object.keys(m).length; }, key: i => Object.keys(m)[i], getItem: k => m[k] };
+  const exp = Sauvegarde.exporter(ls);
+  assert.deepEqual(Object.keys(exp.donnees).sort(), ["cra.m.2026-12", "cra.settings"]);
+  const lignes = Object.fromEntries(Sauvegarde.lire(JSON.stringify(exp)));
+  assert.deepEqual(JSON.parse(lignes["cra.m.2026-12"]), JSON.parse(m["cra.m.2026-12"]));
+  assert.equal(lignes["cra.gtoken"], undefined);
+  assert.throws(() => Sauvegarde.lire("pas du json"), /pas une sauvegarde/);
+  assert.throws(() => Sauvegarde.lire(JSON.stringify({ app: "CRA", format: 1, donnees: { "cra.gtoken": { t: 1 } } })), /vide/);
+  assert.equal(Sauvegarde.nomFichier(new Date("2026-12-17T10:00:00Z")), "cra-sauvegarde-2026-12-17.json");
 });

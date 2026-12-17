@@ -35,7 +35,8 @@
   const saveSettings = () => store.set('cra.settings', settings);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   // dernière sauvegarde à la fermeture / mise en arrière-plan
-  const flush = () => { if (data) save(); saveSettings(); };
+  let importe = false; // sauvegarde importée : plus rien n'est réécrit avant le rechargement
+  const flush = () => { if (importe) return; if (data) save(); saveSettings(); };
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { flush(); return; }
@@ -277,6 +278,30 @@
   $('#clearMonth').addEventListener('click', () => {
     if (!confirmBtn($('#clearMonth'), 'Tout effacer ? Appuie encore')) return;
     data.days = {}; save(); render(); toast('Mois vidé');
+  });
+  // 17/12 : changer de téléphone (le partage ouvre Quick Share, Gmail… ; sinon le fichier va dans Téléchargements)
+  $('#exporter').addEventListener('click', async () => {
+    flush();
+    const nom = CraSauvegarde.nomFichier();
+    const fichier = new File([JSON.stringify(CraSauvegarde.exporter(localStorage))], nom, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      try { await navigator.share({ files: [fichier], title: 'Sauvegarde du CRA' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(fichier); a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast('Sauvegarde dans Téléchargements');
+  });
+  $('#importer').addEventListener('click', () => {
+    if (!confirmBtn($('#importer'), 'Remplace ce téléphone ? Appuie encore')) return;
+    $('#fichierImport').value = ''; $('#fichierImport').click();
+  });
+  $('#fichierImport').addEventListener('change', async () => {
+    const f = $('#fichierImport').files[0]; if (!f) return;
+    let lignes;
+    try { lignes = CraSauvegarde.lire(await f.text()); } catch (e) { toast('⚠️ ' + e.message); return; }
+    importe = true; // sinon l'ancien mois affiché et les réglages écraseraient ceux importés
+    try { lignes.forEach(([k, v]) => localStorage.setItem(k, v)); } catch { importe = false; toast('⚠️ Import impossible (stockage plein)'); return; }
+    location.reload();
   });
   // confirmation en deux appuis (pas de confirm() natif)
   function confirmBtn(btn, msg) {
