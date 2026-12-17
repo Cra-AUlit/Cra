@@ -291,12 +291,10 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     toast('Sauvegarde dans Téléchargements');
   });
-  $('#importer').addEventListener('click', () => {
-    if (!confirmBtn($('#importer'), 'Remplace ce téléphone ? Appuie encore')) return;
-    $('#fichierImport').value = ''; $('#fichierImport').click();
-  });
+  // 17/12 : un <label> ouvre le sélecteur lui-même (le clic par le code, après 2 appuis, n'ouvrait rien sur le téléphone d'Olivier) ;
+  // pas d'accept : Android grise un .json reçu par Quick Share ou un mail (type inconnu) ; le contenu est vérifié à la lecture.
   $('#fichierImport').addEventListener('change', async () => {
-    const f = $('#fichierImport').files[0]; if (!f) return;
+    const f = $('#fichierImport').files[0]; $('#fichierImport').value = ''; if (!f) return;
     let lignes;
     try { lignes = CraSauvegarde.lire(await f.text()); } catch (e) { toast('⚠️ ' + e.message); return; }
     importe = true; // sinon l'ancien mois affiché et les réglages écraseraient ceux importés
